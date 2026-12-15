@@ -1,24 +1,39 @@
 # autolyrics
 
-Transcribe English songs locally, edit word timings, and export synced titles for Final Cut Pro.
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Managed with uv](https://img.shields.io/badge/managed%20with-uv-DE5FE9)](https://docs.astral.sh/uv/)
+[![MIT license](https://img.shields.io/badge/license-MIT-36BDA7)](LICENSE)
 
-## Run locally
+Turn English songs into synced, editable titles for **Final Cut Pro**. autolyrics isolates the vocals and times each word locally. Fine-tune the lyrics in your browser, preview the titles, and export FCPXML.
 
-Install uv and FFmpeg once with Homebrew, then start the app from the repository root.
+![The autolyrics editor with “light” selected in the timed lyrics, a widescreen title preview, and the vocal waveform below](docs/editor.png)
+
+## Quick start on macOS
+
+Install [uv](https://docs.astral.sh/uv/) and FFmpeg once with Homebrew.
 
 ```sh
 brew install uv ffmpeg
+```
+
+From the repository root, start the app with Python 3.12 via uv.
+
+```sh
 uv run -m src.server.main --open
 ```
 
-The server downloads any missing models and loads Demucs, Whisper, and wav2vec once at startup. It keeps them in memory between songs. The app opens at [127.0.0.1:8765](http://127.0.0.1:8765). Keep the server private. It processes one song at a time, up to 512 MB.
+The first launch downloads any missing models. The server loads them once at startup and keeps them in memory between songs.
 
-## Edit and export
+Open [127.0.0.1:8765](http://127.0.0.1:8765) if the browser doesn’t open automatically. Keep the server private.
 
-- Press **Space** to play or pause. Click a word to edit its text or timing.
-- In **Preview**, choose 9:16 (1080 × 1920, default) or 16:9 (1920 × 1080). Lyrics reflow to fit the selected width.
-- Match the frame rate to your Final Cut timeline and export FCPXML. To include audio, select **Include mix** and enter the file’s absolute path on the editing Mac.
-- After upload, refresh the same tab to resume processing or restore confirmed edits and layout settings. The server keeps one temporary song until cleared, replaced, or stopped. Export before closing the tab or discarding the song.
+## From song to timeline
+
+1. **Import audio.** Drop a song into the browser or click **Choose audio file**. The app processes one song at a time, up to 512 MB.
+2. **Check the timing.** Press **Space** to play or pause. Switch between the original mix and isolated vocals. Click a word to correct its text or nudge its start time one frame at a time.
+3. **Preview the titles.** Choose portrait (9:16, 1080 × 1920, default) or landscape (16:9, 1920 × 1080). Lyrics reflow as you adjust the type size and margins.
+4. **Export FCPXML.** Match the frame rate to your Final Cut timeline. To include audio, select **Include mix in XML** and enter the audio file’s absolute path on the editing Mac. Import the exported XML into Final Cut Pro.
+
+> **Export before closing the tab.** After upload, refresh the same tab to resume processing or restore confirmed edits and layout settings. Clearing the song, replacing it, or stopping the server removes the temporary song.
 
 ## Development
 
