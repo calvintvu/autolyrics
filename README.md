@@ -23,11 +23,10 @@ The app opens at [127.0.0.1:8765](http://127.0.0.1:8765). Keep the server privat
 
 ## Development
 
-With the virtual environment active, run the linter, formatting check, and offline tests.
+With the virtual environment active, run Ruff to check linting and formatting.
 
 ```sh
 python -m pip install ruff==0.17.7
 ruff check .
 ruff format --check .
-python -m unittest -v
 ```
