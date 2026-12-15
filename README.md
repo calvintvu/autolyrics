@@ -26,7 +26,7 @@ The app opens at [127.0.0.1:8765](http://127.0.0.1:8765). Keep the server privat
 With the virtual environment active, run Ruff to check linting and formatting.
 
 ```sh
-python -m pip install ruff==0.17.7
+python -m pip install ruff
 ruff check .
 ruff format --check .
 ```
