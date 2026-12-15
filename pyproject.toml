@@ -6,3 +6,9 @@ line-length = 100
 extend-select = ["I", "ANN", "UP"]
 # Beartype distinguishes integers from floats at runtime.
 ignore = ["PYI041"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
