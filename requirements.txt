@@ -3,3 +3,4 @@ torchaudio==2.8.0
 numpy
 soundfile
 openai-whisper==20250625
+beartype==0.23.1

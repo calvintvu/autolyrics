@@ -1,25 +1,42 @@
 """One process per upload. stdout is a stream of progress events."""
+
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
-def report(progress,label):
-    print(json.dumps(dict(progress=int(progress),label=label)),flush=True)
+from beartype import beartype
 
-def run(folder):
+import artifacts
+
+ALIGNMENT_PROGRESS = 84
+
+
+@beartype
+def report(progress: int | float, label: str) -> None:
+    print(json.dumps({"progress": int(progress), "label": label}), flush=True)
+
+
+@beartype
+def run(folder: Path) -> None:
     import soundfile as sf
-    from predict import separate,recognize,audio,emissions,align
-    separate(folder,report)
-    raw=recognize(folder,report)
-    report(84,'Aligning words to vocals')
-    y=audio(folder)
-    words=align(folder,raw,y,emissions(folder,y))
-    info=sf.info(folder/'mix.wav')
-    (folder/'result').write_text(json.dumps(dict(words=words,frames=info.frames)))
 
-if __name__=='__main__':
+    from engine import audio, recognize, separate
+    from predict import align, emissions
+
+    separate(folder, report)
+    samples = audio(folder)
+    raw = recognize(samples, report)
+    report(ALIGNMENT_PROGRESS, "Aligning words to vocals")
+    words = align(raw, samples, emissions(samples))
+    info = sf.info(folder / artifacts.MIX)
+    result = {"words": [asdict(word) for word in words], "frames": info.frames}
+    (folder / artifacts.RESULT).write_text(json.dumps(result))
+
+
+if __name__ == "__main__":
     try:
         run(Path(sys.argv[1]))
     except ValueError as exc:
-        print(json.dumps(dict(error=str(exc))),flush=True)
+        print(json.dumps({"error": str(exc)}), flush=True)
         sys.exit(1)

@@ -15,3 +15,16 @@ The browser keeps the source file, isolated vocals, waveform, lyrics and undo hi
 Space toggles playback. Click a word to edit its text or timing. Use the frame buttons for small changes, or seek on the waveform and choose Set at playhead. Click the review count to jump to uncertain words.
 
 Choose the frame rate of your Final Cut timeline. Export generates titles-only FCPXML in the browser by default. Align the project start to the beginning of the song, including its intro. To reference the original mix, enable Include mix and supply the absolute path on the editing Mac. The browser cannot discover this path automatically. Preview wrapping may vary slightly in Final Cut.
+
+## Python development
+
+With the Python 3.12 virtual environment activated and the app dependencies installed, run these checks from the repository root.
+
+```sh
+python -m pip install ruff==0.17.7
+ruff check .
+ruff format --check .
+python -m unittest -v
+```
+
+Run `ruff format .` to apply formatting. The offline tests use FFmpeg and synthetic audio with mocked model outputs. They do not download model weights.
