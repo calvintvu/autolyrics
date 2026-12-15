@@ -30,3 +30,15 @@ uv run ruff check .
 uv run ruff format --check .
 uv run pyright
 ```
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+
+The app downloads three pretrained models on first run. They aren't part of this repository, and their own terms apply:
+
+- **Whisper** (transcription), from [openai/whisper](https://github.com/openai/whisper), under the MIT License.
+- **wav2vec 2.0** (`WAV2VEC2_ASR_BASE_960H`, word alignment), from [torchaudio](https://pytorch.org/audio/stable/pipelines.html), trained on LibriSpeech.
+- **Hybrid Demucs** (`HDEMUCS_HIGH_MUSDB_PLUS`, vocal separation), from [torchaudio](https://pytorch.org/audio/stable/pipelines.html), trained on MUSDB-HQ and 150 songs from an internal Meta dataset. MUSDB18 is licensed for non-commercial research only, so check that model's terms before any commercial use.
+
+torchaudio notes that its pretrained weights may carry the licenses of the datasets they were trained on.
