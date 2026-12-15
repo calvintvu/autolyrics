@@ -71,7 +71,6 @@ a:hover {
   border-color: transparent;
 }
 small,
-.soft,
 label {
   color: var(--muted);
   font-size: 13px;
