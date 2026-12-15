@@ -1,24 +1,20 @@
 """Single-use transcription requests. No song library or persistent upload paths."""
 
 import json
-import os
 import re
 import select
-import signal
 import socket
-import subprocess
-import sys
 import tempfile
 import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from typing import IO
 from urllib.parse import urlsplit
 
 from beartype import beartype
 
 from src import artifacts
+from src.server.engine_process import EngineProcess
 
 MAX_UPLOAD_MB = 512
 UPLOAD_CHUNK_BYTES = 256 * 1024
@@ -36,6 +32,7 @@ STATIC_FILES = {
     **{f"/{module.name}": (module, "text/javascript") for module in WEB_DIR.glob("*.js")},
 }
 lock = threading.Lock()
+engine = EngineProcess()
 
 
 @beartype
@@ -145,47 +142,50 @@ class Handler(BaseHTTPRequestHandler):
 
     def process(self, folder: Path, session: Session) -> None:
         self.send(HTTPStatus.OK, None, "application/octet-stream")
-        self.event(progress=1, label="Starting audio engine")
-        proc = subprocess.Popen(
-            [sys.executable, "-u", "-m", "src.server.worker", str(folder.resolve())],
-            cwd=PROJECT_ROOT,
-            start_new_session=True,
-            stdout=subprocess.PIPE,
-            bufsize=0,
-        )
-        assert proc.stdout is not None
+        self.event(progress=1, label="Preparing audio")
+        result = self.run_job(folder, session)
+        if result is None:
+            return
+        if "error" in result:
+            self.event(**result)
+        else:
+            self.send_result(folder, session, result)
+
+    def run_job(self, folder: Path, session: Session) -> dict[str, object] | None:
+        channel = engine.start()
+        finished = False
         try:
-            if not self.forward_progress(proc.stdout, session):
-                return
-            if proc.wait() != 0:
-                self.event(error="Could not process the audio. Check the format and vocal level.")
-                return
-            self.send_result(folder, session)
+            channel.send(folder)
+            while not session.cancelled.is_set():
+                ready, _, _ = select.select([channel, self.connection], [], [], POLL_SECONDS)
+                if self.connection in ready:
+                    return None
+                if channel not in ready:
+                    continue
+                message = channel.recv()
+                if "ready" in message:
+                    # A replacement worker finished loading after a cancellation.
+                    continue
+                if "progress" in message:
+                    self.event(**message)
+                    continue
+                finished = True
+                return message
+            return None
+        except (EOFError, BrokenPipeError, ConnectionResetError):
+            if session.cancelled.is_set():
+                return None
+            return {"error": "Audio processing was interrupted. Please try again."}
         finally:
-            if proc.poll() is None:
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                proc.wait()
-            proc.stdout.close()
+            # Kill unfinished jobs before the temporary directory is removed.
+            if not finished:
+                engine.close()
+                engine.start()
 
-    def forward_progress(self, stream: IO[bytes], session: Session) -> bool:
-        while not session.cancelled.is_set():
-            ready, _, _ = select.select([stream, self.connection], [], [], POLL_SECONDS)
-            if self.connection in ready:
-                return False
-            if stream in ready:
-                line = stream.readline()
-                if not line:
-                    return not session.cancelled.is_set()
-                self.wfile.write(line)
-        return False
-
-    def send_result(self, folder: Path, session: Session) -> None:
+    def send_result(self, folder: Path, session: Session, result: dict[str, object]) -> None:
         # Progress JSON lines end with metadata, followed by exactly one PCM WAV.
         stem = folder / artifacts.VOCALS
-        self.event(**json.loads((folder / artifacts.RESULT).read_text()), size=stem.stat().st_size)
+        self.event(**result, size=stem.stat().st_size)
         with stem.open("rb") as audio:
             while chunk := audio.read(DOWNLOAD_CHUNK_BYTES):
                 if session.cancelled.is_set():

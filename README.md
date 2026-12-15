@@ -11,7 +11,7 @@ brew install uv ffmpeg
 uv run -m src.server.main --open
 ```
 
-The app opens at [127.0.0.1:8765](http://127.0.0.1:8765). Keep the server private. It processes one song at a time, up to 512 MB.
+The server downloads any missing models and loads Demucs, Whisper, and wav2vec once at startup. It keeps them in memory between songs. The app opens at [127.0.0.1:8765](http://127.0.0.1:8765). Keep the server private. It processes one song at a time, up to 512 MB.
 
 ## Edit and export
 

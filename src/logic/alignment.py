@@ -44,8 +44,7 @@ class AlignedWord:
 
 @beartype
 @torch.inference_mode()
-def emissions(samples: Waveform) -> torch.Tensor:
-    model = BUNDLE.get_model().eval()
+def emissions(samples: Waveform, model: torch.nn.Module) -> torch.Tensor:
     data = torch.tensor(samples)
     chunk_size = CHUNK_SECONDS * SPEECH_RATE
     context = CONTEXT_SECONDS * SPEECH_RATE

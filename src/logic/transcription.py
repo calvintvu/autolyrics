@@ -98,12 +98,11 @@ def _isolate_chunk(model: torch.nn.Module, chunk: torch.Tensor, vocal_index: int
 
 @beartype
 @torch.inference_mode()
-def separate(folder: Path, report: Report) -> None:
+def separate(folder: Path, report: Report, model: ta.models.HDemucs) -> None:
     stem_path = folder / artifacts.VOCALS
     report(3, "Decoding audio")
     mix, rate = _decode(folder)
-    report(SEPARATION_START, "Loading Demucs")
-    model = cast(ta.models.HDemucs, ta.pipelines.HDEMUCS_HIGH_MUSDB_PLUS.get_model()).eval()
+    report(SEPARATION_START, "Isolating vocals")
     vocal_index = model.sources.index("vocals")
     chunk_size = rate * SEPARATION_SECONDS
     context = rate * CONTEXT_SECONDS
@@ -200,11 +199,10 @@ def _transcribe_window(
 
 
 @beartype
-def recognize(samples: Waveform, report: Report) -> list[RecognizedWord]:
+def recognize(samples: Waveform, report: Report, model: whisper.Whisper) -> list[RecognizedWord]:
     energy = frame_energy(samples, FRAME_SAMPLES)
     start = _first_vocal_frame(energy)
-    report(47, "Loading Whisper")
-    model = whisper.load_model(WHISPER_MODEL, device="cpu")
+    report(TRANSCRIPTION_START, "Transcribing vocals")
     words = []
     while start < len(energy):
         end = _window_end(energy, start)

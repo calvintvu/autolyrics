@@ -9,7 +9,7 @@ from types import FrameType
 
 from beartype import beartype
 
-from src.server.handler import Handler, cancel_session
+from src.server.handler import Handler, cancel_session, engine
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
@@ -32,10 +32,15 @@ def main() -> None:
 
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, stop)
-    print(url, flush=True)
-    if "--open" in sys.argv:
-        webbrowser.open(url)
-    http.serve_forever()
+    with http:
+        try:
+            engine.preload()
+            print(url, flush=True)
+            if "--open" in sys.argv:
+                webbrowser.open(url)
+            http.serve_forever()
+        finally:
+            engine.close()
 
 
 if __name__ == "__main__":

@@ -3,4 +3,3 @@
 UPLOAD = "input"
 MIX = "mix.wav"
 VOCALS = "vocals.wav"
-RESULT = "result"
