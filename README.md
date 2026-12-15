@@ -1,24 +1,29 @@
-# LyricSync
+# autolyrics
 
-Double-click **Start LyricSync.command** on the Mac or run `python server.py` with Python 3.12, FFmpeg and the packages in requirements.txt. The default address is http://127.0.0.1:8765. This is a single-user app. Keep it private. For remote use, a private SSH tunnel to this loopback address works without opening the service to the public.
+Transcribe English songs locally, edit word timings, and export synced titles for Final Cut Pro.
 
-## One song per tab
+## Run locally
 
-Import an English song up to 512 MB. Each request runs Demucs, Whisper and wav2vec 2.0 in a disposable process. The server accepts one request at a time and rejects concurrent uploads. No database, project library or queue is used.
+Install Python 3.12 and FFmpeg, then run these commands from the repository root.
 
-The server uses a temporary directory for the input, decoded mix, vocal stem and results. It removes the directory after sending the response, on cancellation, on a detected disconnect or on processing errors. Model weights stay cached. Hard crashes or power loss can leave temporary files behind. For containers, mount a suitably sized tmpfs at /tmp if you want those files only in memory. If using a reverse proxy, disable upload and response buffering and allow long requests.
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python server.py --open
+```
 
-The browser keeps the source file, isolated vocals, waveform, lyrics and undo history in the current tab. Delete song, replacing the file and refreshing clear that session. Export first to keep edits. Delete and Replace also abort active requests. Previously downloaded files, original music and older versions' jobs directories are outside the current session and remain untouched.
+The app opens at [127.0.0.1:8765](http://127.0.0.1:8765). Keep the server private. It processes one song at a time, up to 512 MB.
 
-## Editing and export
+## Edit and export
 
-Space toggles playback. Click a word to edit its text or timing. Use the frame buttons for small changes, or seek on the waveform and choose Set at playhead. Click the review count to jump to uncertain words.
+- Press **Space** to play or pause. Click a word to edit its text or timing.
+- Match the frame rate to your Final Cut timeline and export FCPXML. To include audio, select **Include mix** and enter the file’s absolute path on the editing Mac.
+- **Export before refreshing, replacing, or deleting a song.** Edits live only in the current tab.
 
-Choose the frame rate of your Final Cut timeline. Export generates titles-only FCPXML in the browser by default. Align the project start to the beginning of the song, including its intro. To reference the original mix, enable Include mix and supply the absolute path on the editing Mac. The browser cannot discover this path automatically. Preview wrapping may vary slightly in Final Cut.
+## Development
 
-## Python development
-
-With the Python 3.12 virtual environment activated and the app dependencies installed, run these checks from the repository root.
+With the virtual environment active, run the linter, formatting check, and offline tests.
 
 ```sh
 python -m pip install ruff==0.17.7
@@ -26,5 +31,3 @@ ruff check .
 ruff format --check .
 python -m unittest -v
 ```
-
-Run `ruff format .` to apply formatting. The offline tests use FFmpeg and synthetic audio with mocked model outputs. They do not download model weights.

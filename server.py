@@ -108,7 +108,7 @@ class Handler(BaseHTTPRequestHandler):
             current = session
         try:
             self.connection.settimeout(SOCKET_TIMEOUT_SECONDS)
-            with tempfile.TemporaryDirectory(prefix="lyricsync-") as directory:
+            with tempfile.TemporaryDirectory(prefix="autolyrics-") as directory:
                 self.process(Path(directory), session, int(length))
         except (ConnectionError, TimeoutError):
             pass
