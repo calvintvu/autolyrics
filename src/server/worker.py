@@ -7,7 +7,7 @@ from pathlib import Path
 
 from beartype import beartype
 
-import artifacts
+from src import artifacts
 
 ALIGNMENT_PROGRESS = 84
 
@@ -21,8 +21,8 @@ def report(progress: int | float, label: str) -> None:
 def run(folder: Path) -> None:
     import soundfile as sf
 
-    from engine import audio, recognize, separate
-    from predict import align, emissions
+    from src.logic.alignment import align, emissions
+    from src.logic.transcription import audio, recognize, separate
 
     separate(folder, report)
     samples = audio(folder)

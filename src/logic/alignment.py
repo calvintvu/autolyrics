@@ -7,7 +7,7 @@ import torch
 import torchaudio as ta
 from beartype import beartype
 
-from engine import SPEECH_RATE, RecognizedWord, Waveform, frame_energy
+from src.logic.transcription import SPEECH_RATE, RecognizedWord, Waveform, frame_energy
 
 BUNDLE = ta.pipelines.WAV2VEC2_ASR_BASE_960H
 FRAMES_PER_SECOND = 50

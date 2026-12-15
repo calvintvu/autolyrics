@@ -6,7 +6,7 @@ from xml.etree import ElementTree as ET
 import soundfile as sf
 from beartype import beartype
 
-import artifacts
+from src import artifacts
 
 SUPPORTED_RATES = frozenset(
     map(Fraction, ["24", "25", "30", "60", "24000/1001", "30000/1001", "60000/1001"])

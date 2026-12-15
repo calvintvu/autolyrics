@@ -15,7 +15,7 @@ from beartype import beartype
 from beartype.vale import IsAttr, IsEqual
 from numpy.typing import NDArray
 
-import artifacts
+from src import artifacts
 
 Report = Callable[[int | float, str], None]
 Waveform = Annotated[NDArray[np.float32], IsAttr["ndim", IsEqual[1]]]
