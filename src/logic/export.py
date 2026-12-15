@@ -1,6 +1,6 @@
 from fractions import Fraction
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 from xml.etree import ElementTree as ET
 
 import soundfile as sf
@@ -27,6 +27,7 @@ class Cue(TypedDict):
 
 
 class ExportData(TypedDict):
+    ratio: NotRequired[str]
     rate: str | int | float
     name: str
     mix: bool
@@ -36,7 +37,15 @@ class ExportData(TypedDict):
 
 @beartype
 def make(folder: Path, data: ExportData) -> bytes:
-    return _render(folder, data["rate"], data["name"], data["mix"], data["size"], data["cues"])
+    return _render(
+        folder,
+        data["rate"],
+        data["name"],
+        data["mix"],
+        data["size"],
+        data["cues"],
+        data.get("ratio", "9:16"),
+    )
 
 
 @beartype
@@ -47,7 +56,10 @@ def _render(
     include_mix: bool,
     size: int | float | str,
     cues: list[Cue],
+    ratio: str = "9:16",
 ) -> bytes:
+    if ratio not in ("9:16", "16:9"):
+        raise ValueError(f"Unsupported aspect ratio: {ratio}")
     rate = Fraction(frame_rate)
     if rate not in SUPPORTED_RATES:
         raise ValueError(f"Unsupported frame rate: {rate}")
@@ -55,7 +67,7 @@ def _render(
     info = sf.info(mix_path)
     total = round(info.duration * rate)
     root = ET.Element("fcpxml", version="1.9")
-    resources = _resources(root, _time(1, rate))
+    resources = _resources(root, _time(1, rate), ratio)
     gap = _timeline(root, song, _time(total, rate))
     if include_mix:
         clip_frames = min(total, int(info.duration * rate))
@@ -72,15 +84,16 @@ def _time(frames: int, rate: Fraction) -> str:
     return f"{frames * rate.denominator}/{rate.numerator}s"
 
 
-def _resources(root: ET.Element, frame_duration: str) -> ET.Element:
+def _resources(root: ET.Element, frame_duration: str, ratio: str) -> ET.Element:
+    width, height = ("1920", "1080") if ratio == "16:9" else ("1080", "1920")
     res = ET.SubElement(root, "resources")
     ET.SubElement(
         res,
         "format",
         id=FORMAT_ID,
         frameDuration=frame_duration,
-        width="1080",
-        height="1920",
+        width=width,
+        height=height,
         colorSpace="1-1-1 (Rec. 709)",
     )
     ET.SubElement(
