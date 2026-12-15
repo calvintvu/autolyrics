@@ -60,6 +60,49 @@ def emissions(samples: Waveform) -> torch.Tensor:
     return torch.cat(parts)
 
 
+def _energy_onset(segment: Waveform) -> int:
+    threshold = max(ONSET_FLOOR, np.percentile(segment, ONSET_PERCENTILE) * ONSET_RATIO)
+    strong = np.flatnonzero(segment >= threshold)
+    if not len(strong):
+        return 0
+    onset = max(0, int(strong[0]) - 1)
+    if len(segment) > LONG_WORD_FRAMES:
+        # Look for the last quiet-to-loud transition after a held note.
+        quiet = np.flatnonzero(segment[:-SKIP_TAIL_FRAMES] < threshold * QUIET_RATIO)
+        if len(quiet) and quiet[-1] > MIN_HOLD_FRAMES and max(segment[quiet[-1] :]) > threshold:
+            onset = max(onset, int(quiet[-1]) - 1)
+    return onset
+
+
+def _ctc_onset(log_probs: torch.Tensor, target: list[int]) -> int:
+    """Return a frame offset within this word's Whisper window."""
+    duration = len(log_probs)
+    if not target or duration <= 2 * len(target):
+        return 0
+    path, score = ta.functional.forced_align(log_probs[None], torch.tensor([target]))
+    ids = torch.where(path[0] > 0)[0]
+    strength = float(score[0, ids].exp().mean())
+    if strength <= MIN_CTC_CONFIDENCE:
+        return 0
+    latest = MAX_DELAY_FRAMES if duration < LONG_WORD_FRAMES else duration - MIN_TAIL_FRAMES
+    return max(0, min(int(ids[0]) - CTC_LEAD_FRAMES, latest))
+
+
+def _word_bounds(
+    word: RecognizedWord, energy: Waveform, log_probs: torch.Tensor, character_ids: dict[str, int]
+) -> tuple[int, int] | None:
+    left = round(word.start * FRAMES_PER_SECOND)
+    right = min(len(log_probs), round(word.end * FRAMES_PER_SECOND))
+    segment = energy[left:right]
+    if not len(segment) or max(segment) < SILENCE_FLOOR:
+        return None
+
+    # Stay inside the Whisper window so a sung vowel cannot drift into the next word.
+    target = [character_ids[c] for c in word.text.upper() if c in character_ids]
+    onset = max(_energy_onset(segment), _ctc_onset(log_probs[left:right], target))
+    return min(left + onset, right - 1), right
+
+
 @beartype
 def align(
     words: list[RecognizedWord], samples: Waveform, log_probs: torch.Tensor
@@ -71,41 +114,10 @@ def align(
     output = []
     previous_start = None
     for word in words:
-        left = round(word.start * FRAMES_PER_SECOND)
-        right = min(len(log_probs), round(word.end * FRAMES_PER_SECOND))
-        duration = right - left
-        if duration <= 0:
+        bounds = _word_bounds(word, energy, log_probs, character_ids)
+        if bounds is None:
             continue
-        segment = energy[left:right]
-        if max(segment) < SILENCE_FLOOR:
-            continue
-        start = left
-        threshold = max(ONSET_FLOOR, np.percentile(segment, ONSET_PERCENTILE) * ONSET_RATIO)
-        strong = np.flatnonzero(segment >= threshold)
-        if len(strong):
-            start += max(0, int(strong[0]) - 1)
-        # Stay inside the Whisper window so a sung vowel cannot drift into the next word.
-        target = [character_ids[c] for c in word.text.upper() if c in character_ids]
-        if target and duration > 2 * len(target):
-            path, score = ta.functional.forced_align(
-                log_probs[None, left:right], torch.tensor([target])
-            )
-            ids = torch.where(path[0] > 0)[0]
-            first = left + int(ids[0])
-            strength = float(score[0, ids].exp().mean())
-            if strength > MIN_CTC_CONFIDENCE:
-                latest = (
-                    left + MAX_DELAY_FRAMES
-                    if duration < LONG_WORD_FRAMES
-                    else right - MIN_TAIL_FRAMES
-                )
-                start = max(start, min(first - CTC_LEAD_FRAMES, latest))
-        if duration > LONG_WORD_FRAMES and len(strong):
-            # Look for the last quiet-to-loud transition after a held note.
-            quiet = np.flatnonzero(segment[:-SKIP_TAIL_FRAMES] < threshold * QUIET_RATIO)
-            if len(quiet) and quiet[-1] > MIN_HOLD_FRAMES and max(segment[quiet[-1] :]) > threshold:
-                start = max(start, left + int(quiet[-1]) - 1)
-        start = min(max(start, left), right - 1)
+        start, right = bounds
         if previous_start is not None and start - previous_start < MIN_WORD_FRAMES:
             if word.prob < MIN_CROWDED_PROBABILITY:
                 continue
