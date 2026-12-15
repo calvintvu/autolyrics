@@ -24,7 +24,12 @@ export function clearEditor() {
 }
 
 export function openEditor(name, frames, seconds, lyrics) {
-  words = lyrics.map(({ text, start, end }) => ({ text, start, end }));
+  const saved = JSON.parse(sessionStorage.getItem("edits"));
+  words = saved?.words ?? lyrics;
+  selected = saved?.selected ?? 0;
+  if (saved) {
+    for (const key of keys) $(key).value = saved.settings[key];
+  }
   duration = seconds;
   $("title").textContent = name;
   $("export").onclick = () => downloadXML({ name, frames, duration, cues });
@@ -72,6 +77,12 @@ function render() {
   active = -1;
   select(selected, false);
   draw();
+  const settings = Object.fromEntries(keys.map((key) => [key, $(key).value]));
+  try {
+    sessionStorage.setItem("edits", JSON.stringify({ words, selected, settings }));
+  } catch {
+    notice("Could not save edits in this tab. Export before refreshing.");
+  }
 }
 
 function select(i, shouldSeek) {
