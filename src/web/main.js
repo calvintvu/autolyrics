@@ -1,7 +1,7 @@
 import { $, notice, MIX_RATE } from "./ui.js";
 import { clearAudio, loadAudio } from "./playback.js";
 import { clearEditor, openEditor } from "./editor.js";
-import { receive } from "./upload.js";
+import { processSong } from "./upload.js";
 
 function view(v) {
   for (const key of ["editor", "busy", "pick"]) $(key).hidden = key !== v;
@@ -12,6 +12,8 @@ let request = null,
 
 function reset() {
   ++token;
+  sessionStorage.removeItem("song");
+  sessionStorage.removeItem("edits");
   const old = request;
   request = null;
   if (old) {
@@ -32,49 +34,44 @@ function reset() {
   notice();
 }
 $("clear").onclick = reset;
-window.addEventListener("pagehide", reset);
 
-async function upload(file) {
+function upload(file) {
   if (!file) return;
   reset();
+  const key = crypto.randomUUID().replaceAll("-", "");
+  start({ key, filename: file.name }, file);
+}
+
+async function start({ key, filename }, file) {
   const current = token;
-  const name = file.name.replace(/\.[^.]+$/, "");
+  const name = filename.replace(/\.[^.]+$/, "");
   $("new").textContent = "Replace song";
   $("clear").hidden = false;
   view("busy");
-  $("task").textContent = "Importing audio";
-  $("job").textContent = file.name;
+  $("task").textContent = file ? "Importing audio" : "Restoring song";
+  $("job").textContent = filename;
   $("bar").value = 0;
   await cleanup;
   if (current !== token) return;
-  const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
+  sessionStorage.setItem("song", JSON.stringify({ key, filename }));
   const headers = { "X-Lyric": "1", "X-Session": key },
     controller = new AbortController();
   request = { controller, headers };
   try {
-    const response = await fetch("/transcribe", {
-      method: "POST",
-      headers,
-      body: file,
-      signal: controller.signal,
-    });
-    if (!response.ok) throw Error((await response.text()) || "Upload failed.");
-    const r = await receive(response, controller.signal, ({ label, progress }) => {
-      $("task").textContent = label;
-      $("bar").value = progress;
-    });
+    const r = await processSong(request, file);
     if (current !== token) return;
-    request = null;
     const duration = r.frames / MIX_RATE;
-    loadAudio(file, r.stem, name, duration);
+    loadAudio(r.mix, r.stem, name, duration);
     view("editor");
     openEditor(name, r.frames, duration, r.words);
   } catch (e) {
     if (current === token) {
-      reset();
-      notice(e.message);
+      if (e instanceof TypeError) {
+        notice("Connection lost. Refresh to retry or clear the song.");
+      } else {
+        reset();
+        notice(e.message);
+      }
     }
   }
 }
@@ -88,3 +85,6 @@ window.ondrop = (e) => {
   e.preventDefault();
   upload(e.dataTransfer.files[0]);
 };
+
+const saved = sessionStorage.getItem("song");
+if (saved) start(JSON.parse(saved));

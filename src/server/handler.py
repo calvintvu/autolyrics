@@ -1,8 +1,8 @@
-"""Single-use transcription requests. No song library or persistent upload paths."""
+"""Keep one temporary song available across page reloads."""
 
 import json
 import re
-import select
+import shutil
 import socket
 import tempfile
 import threading
@@ -40,11 +40,16 @@ class Session:
     def __init__(self, key: str, connection: socket.socket) -> None:
         self.key = key
         self.connection = connection
+        self.directory = tempfile.TemporaryDirectory(prefix="autolyrics-")
+        self.folder = Path(self.directory.name)
+        self.status: dict[str, object] = {"progress": 0, "label": "Importing audio"}
         self.cancelled = threading.Event()
         self.done = threading.Event()
 
     def cancel(self) -> None:
         self.cancelled.set()
+        if self.done.is_set():
+            return
         try:
             self.connection.shutdown(socket.SHUT_RDWR)
         except OSError:
@@ -55,12 +60,17 @@ current: Session | None = None
 
 
 def cancel_session(key: str | None = None) -> None:
+    global current
     with lock:
         session = current
         if session is None or (key is not None and session.key != key):
             return
         session.cancel()
     session.done.wait()
+    with lock:
+        if current is session:
+            session.directory.cleanup()
+            current = None
 
 
 @beartype
@@ -95,6 +105,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == CANCEL_PATH:
             cancel_session(key)
             return self.send(HTTPStatus.NO_CONTENT)
+        if self.path in ("/status", "/mix", "/vocals"):
+            return self.resume(key)
         if self.path != TRANSCRIBE_PATH:
             return self.send(HTTPStatus.NOT_FOUND)
         length = self.headers.get("Content-Length", "")
@@ -105,30 +117,52 @@ class Handler(BaseHTTPRequestHandler):
             )
         self.transcribe(key, int(length))
 
+    def resume(self, key: str) -> None:
+        with lock:
+            session = current
+            if not session or session.key != key or session.cancelled.is_set():
+                return self.send(HTTPStatus.NOT_FOUND, b"Song expired. Import it again.")
+            if self.path == "/status":
+                return self.send(
+                    HTTPStatus.OK, json.dumps(session.status).encode(), "application/json"
+                )
+            if "words" not in session.status:
+                return self.send(HTTPStatus.CONFLICT)
+            filename = artifacts.MIX if self.path == "/mix" else artifacts.VOCALS
+            audio = (session.folder / filename).open("rb")
+        with audio:
+            self.send(HTTPStatus.OK, None, "audio/wav")
+            shutil.copyfileobj(audio, self.wfile, DOWNLOAD_CHUNK_BYTES)
+
     def transcribe(self, key: str, length: int) -> None:
         global current
-        session = Session(key, self.connection)
         with lock:
             if current:
-                return self.send(
-                    HTTPStatus.CONFLICT, b"Another song is processing. Try again shortly."
-                )
-            current = session
+                if not current.done.is_set():
+                    return self.send(
+                        HTTPStatus.CONFLICT, b"Another song is processing. Try again shortly."
+                    )
+                current.directory.cleanup()
+            current = session = Session(key, self.connection)
         try:
             self.connection.settimeout(SOCKET_TIMEOUT_SECONDS)
-            with tempfile.TemporaryDirectory(prefix="autolyrics-") as directory:
-                folder = Path(directory)
-                if self.receive_upload(folder, session, length):
-                    self.process(folder, session)
+            if not self.receive_upload(session.folder, session, length):
+                return
+            session.status = {"progress": 1, "label": "Preparing audio"}
+            # Acknowledge the upload, then keep working independently of the browser.
+            try:
+                self.send(HTTPStatus.ACCEPTED)
+            except ConnectionError:
+                pass
+            result = self.run_job(session.folder, session)
+            if result is not None:
+                session.status = result
         except (ConnectionError, TimeoutError):
             pass
         finally:
-            with lock:
-                current = None
-                session.done.set()
-
-    def event(self, **data: object) -> None:
-        self.wfile.write(json.dumps(data).encode() + b"\n")
+            if "progress" in session.status:
+                session.status = {"error": "Processing interrupted. Please try again."}
+            session.done.set()
 
     def receive_upload(self, folder: Path, session: Session, remaining: int) -> bool:
         with (folder / artifacts.UPLOAD).open("wb") as target:
@@ -140,34 +174,20 @@ class Handler(BaseHTTPRequestHandler):
                 remaining -= len(chunk)
         return True
 
-    def process(self, folder: Path, session: Session) -> None:
-        self.send(HTTPStatus.OK, None, "application/octet-stream")
-        self.event(progress=1, label="Preparing audio")
-        result = self.run_job(folder, session)
-        if result is None:
-            return
-        if "error" in result:
-            self.event(**result)
-        else:
-            self.send_result(folder, session, result)
-
     def run_job(self, folder: Path, session: Session) -> dict[str, object] | None:
         channel = engine.start()
         finished = False
         try:
             channel.send(folder)
             while not session.cancelled.is_set():
-                ready, _, _ = select.select([channel, self.connection], [], [], POLL_SECONDS)
-                if self.connection in ready:
-                    return None
-                if channel not in ready:
+                if not channel.poll(POLL_SECONDS):
                     continue
                 message = channel.recv()
                 if "ready" in message:
                     # A replacement worker finished loading after a cancellation.
                     continue
                 if "progress" in message:
-                    self.event(**message)
+                    session.status = message
                     continue
                 finished = True
                 return message
@@ -181,13 +201,3 @@ class Handler(BaseHTTPRequestHandler):
             if not finished:
                 engine.close()
                 engine.start()
-
-    def send_result(self, folder: Path, session: Session, result: dict[str, object]) -> None:
-        # Progress JSON lines end with metadata, followed by exactly one PCM WAV.
-        stem = folder / artifacts.VOCALS
-        self.event(**result, size=stem.stat().st_size)
-        with stem.open("rb") as audio:
-            while chunk := audio.read(DOWNLOAD_CHUNK_BYTES):
-                if session.cancelled.is_set():
-                    return
-                self.wfile.write(chunk)

@@ -1,38 +1,29 @@
-// Progress and result metadata are newline-delimited JSON, followed by raw WAV bytes.
+import { $ } from "./ui.js";
 
-export async function receive(response, signal, onProgress) {
-  const reader = response.body.getReader(),
-    decoder = new TextDecoder();
-  let pending = "",
-    result = null,
-    received = 0;
-  const chunks = [];
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    if (signal.aborted) {
-      await reader.cancel();
-      return;
-    }
-    let buf = value;
-    while (!result && buf.length) {
-      const idx = buf.indexOf(10);
-      if (idx < 0) {
-        pending += decoder.decode(buf, { stream: true });
-        break;
-      }
-      const data = JSON.parse(pending + decoder.decode(buf.subarray(0, idx)));
-      pending = "";
-      buf = buf.subarray(idx + 1);
-      if (data.error) throw Error(data.error);
-      if (data.words) result = data;
-      else onProgress(data);
-    }
-    if (result && buf.length) {
-      received += buf.length;
-      chunks.push(buf);
-    }
+export async function processSong({ headers, controller }, file) {
+  async function post(path, body) {
+    const response = await fetch(path, {
+      method: "POST",
+      headers,
+      body,
+      signal: controller.signal,
+    });
+    if (!response.ok) throw Error((await response.text()) || "Processing failed.");
+    return response;
   }
-  if (!result || result.size !== received) throw Error("Processing interrupted. Please try again.");
-  return { ...result, stem: new Blob(chunks, { type: "audio/wav" }) };
+
+  if (file) await post("/transcribe", file);
+  while (true) {
+    const result = await (await post("/status")).json();
+    if (result.error) throw Error(result.error);
+    if (result.words) {
+      $("task").textContent = "Loading audio";
+      const stem = await (await post("/vocals")).blob();
+      const mix = file ?? (await (await post("/mix")).blob());
+      return { ...result, stem, mix };
+    }
+    $("task").textContent = result.label;
+    $("bar").value = result.progress;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
 }
