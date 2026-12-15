@@ -1,6 +1,6 @@
 # autolyrics
 
-[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Managed with uv](https://img.shields.io/badge/managed%20with-uv-DE5FE9)](https://docs.astral.sh/uv/)
 [![MIT license](https://img.shields.io/badge/license-MIT-36BDA7)](LICENSE)
 
@@ -16,7 +16,7 @@ Install [uv](https://docs.astral.sh/uv/) and FFmpeg once with Homebrew.
 brew install uv ffmpeg
 ```
 
-From the repository root, start the app with Python 3.12 via uv.
+From the repository root, start the app with Python via uv.
 
 ```sh
 uv run -m src.server.main --open
