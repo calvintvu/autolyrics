@@ -16,6 +16,7 @@ The server downloads any missing models and loads Demucs, Whisper, and wav2vec o
 ## Edit and export
 
 - Press **Space** to play or pause. Click a word to edit its text or timing.
+- In **Preview**, choose 9:16 (1080 × 1920, default) or 16:9 (1920 × 1080). Lyrics reflow to fit the selected width.
 - Match the frame rate to your Final Cut timeline and export FCPXML. To include audio, select **Include mix** and enter the file’s absolute path on the editing Mac.
 - **Export before refreshing, replacing, or clearing a song.** Edits live only in the current tab.
 

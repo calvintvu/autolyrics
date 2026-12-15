@@ -2,7 +2,8 @@ import { $, clock, frameRate, notice } from "./ui.js";
 import { layout } from "./layout.js";
 import { draw, seek, currentTime, setupPlayback } from "./playback.js";
 import { downloadXML } from "./export.js";
-const ctx = $("preview").getContext("2d");
+const canvas = $("preview");
+const ctx = canvas.getContext("2d");
 let words = [],
   duration = 0,
   cues = [],
@@ -19,7 +20,7 @@ export function clearEditor() {
   duration = 0;
   $("lines").replaceChildren();
   $("export").onclick = null;
-  ctx.clearRect(0, 0, 1080, 1920);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
 export function openEditor(name, frames, seconds, lyrics) {
@@ -32,6 +33,12 @@ export function openEditor(name, frames, seconds, lyrics) {
 setupPlayback(updatePreview, () => words[selected].start);
 
 function render() {
+  const [width, height] = $("ratio").value === "16:9" ? [1920, 1080] : [1080, 1920];
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+    $("frame").style.setProperty("--ratio", width / height);
+  }
   $("pct").textContent = $("margin").value + "%";
   $("pt").textContent = $("size").value + " pt";
   $("guide").style.inset = "6% " + $("margin").value + "%";
@@ -148,7 +155,7 @@ $("undo").onclick = () => {
     render();
   }
 };
-const keys = ["margin", "size", "style", "rate"];
+const keys = ["margin", "size", "style", "rate", "ratio"];
 for (const key of keys)
   $(key).oninput = () => {
     render();
@@ -172,7 +179,7 @@ function updatePreview(t, paused) {
     }
   }
   ctx.fillStyle = "#050506";
-  ctx.fillRect(0, 0, 1080, 1920);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   if (cue) {
     const lines = (cue.show + cue.hide).split("\n"),
       size = +$("size").value;
@@ -182,8 +189,8 @@ function updatePreview(t, paused) {
     lines.forEach((s, i) => {
       ctx.fillText(
         s.slice(0, Math.max(0, left)),
-        (1080 - ctx.measureText(s).width) / 2,
-        960 + (i - (lines.length - 1) / 2) * size * 1.2,
+        (canvas.width - ctx.measureText(s).width) / 2,
+        canvas.height / 2 + (i - (lines.length - 1) / 2) * size * 1.2,
       );
       left -= s.length + 1;
     });

@@ -3,7 +3,7 @@ import { $ } from "./ui.js";
 function group(words, ctx) {
   const lines = [],
     size = +$("size").value,
-    limit = 1080 * (1 - (2 * $("margin").value) / 100) * 0.96;
+    limit = ctx.canvas.width * (1 - (2 * $("margin").value) / 100) * 0.96;
   ctx.font = "bold " + size + 'px "Helvetica Neue",Arial';
   let line = [],
     rows = [""];

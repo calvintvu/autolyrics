@@ -82,11 +82,14 @@
           <section>
             <div class="row pad border">
               <h2 class="grow">Preview</h2>
-              <small>1080 × 1920</small>
+              <select id="ratio" aria-label="Resolution">
+                <option value="9:16">9:16 · 1080 × 1920</option>
+                <option value="16:9">16:9 · 1920 × 1080</option>
+              </select>
             </div>
             <div class="stage">
-              <div id="phone">
-                <canvas width="1080" height="1920" id="preview"></canvas>
+              <div id="frame">
+                <canvas id="preview"></canvas>
                 <div id="guide"></div>
               </div>
             </div>

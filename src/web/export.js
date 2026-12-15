@@ -17,8 +17,8 @@ function makeXML({ name, frames, duration, cues }) {
   add(res, "format", {
     id: "r1",
     frameDuration: time(1),
-    width: 1080,
-    height: 1920,
+    width: $("preview").width,
+    height: $("preview").height,
     colorSpace: "1-1-1 (Rec. 709)",
   });
   add(res, "effect", {
