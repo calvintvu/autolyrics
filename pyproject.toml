@@ -1,7 +1,7 @@
 [project]
 name = "autolyrics"
 version = "0.1.0"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.14,<3.15"
 dependencies = [
     "beartype==0.23.1",
     "numpy",
@@ -15,7 +15,7 @@ dependencies = [
 dev = ["pyright", "ruff"]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py314"
 line-length = 100
 
 [tool.ruff.lint]
@@ -24,7 +24,7 @@ extend-select = ["I", "ANN", "UP"]
 ignore = ["PYI041"]
 
 [tool.pyright]
-pythonVersion = "3.12"
+pythonVersion = "3.14"
 typeCheckingMode = "standard"
 venvPath = "."
 venv = ".venv"

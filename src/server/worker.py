@@ -57,7 +57,7 @@ def serve(channel: Connection) -> None:
             channel.send(engine.run(folder, channel))
         except ValueError as exc:
             channel.send({"error": str(exc)})
-        except (subprocess.CalledProcessError, OSError, RuntimeError):
+        except subprocess.CalledProcessError, OSError, RuntimeError:
             traceback.print_exc()
             channel.send(
                 {"error": "Could not process the audio. Check the format and vocal level."}

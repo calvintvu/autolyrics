@@ -157,7 +157,7 @@ class Handler(BaseHTTPRequestHandler):
             result = self.run_job(session.folder, session)
             if result is not None:
                 session.status = result
-        except (ConnectionError, TimeoutError):
+        except ConnectionError, TimeoutError:
             pass
         finally:
             if "progress" in session.status:
@@ -192,7 +192,7 @@ class Handler(BaseHTTPRequestHandler):
                 finished = True
                 return message
             return None
-        except (EOFError, BrokenPipeError, ConnectionResetError):
+        except EOFError, BrokenPipeError, ConnectionResetError:
             if session.cancelled.is_set():
                 return None
             return {"error": "Audio processing was interrupted. Please try again."}
