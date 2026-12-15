@@ -1,289 +1,157 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>autolyrics • Local studio</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101012;color:#f7f6fa;font:14px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;--lime:#c3f584;--line:#333338;--muted:#aaaab5}main,header{max-width:1340px;margin:auto;padding:0 4vw}header,.row,nav{display:flex;align-items:center;gap:12px}header{height:68px;border-bottom:1px solid var(--line)}strong{font-size:21px;letter-spacing:-.9px}svg{color:var(--lime)}.grow{flex:1;min-width:0}button,select,input,a{font:inherit;border:1px solid #3c3c41;color:inherit;background:#242429;border-radius:9px;padding:10px 13px;min-width:0}a,button,select{cursor:pointer;text-decoration:none}button:hover,a:hover{border-color:var(--lime)}.accent{background:var(--lime);color:#172207;font-weight:650;border-color:transparent}small,.soft,label{color:var(--muted);font-size:13px}small{font-variant-numeric:tabular-nums}h1{font-size:clamp(24px,3vw,36px);letter-spacing:-1.3px;margin:0;overflow-wrap:anywhere}h2{font-size:17px;margin:0;letter-spacing:-.35px}nav{padding:18px 0}section{border:1px solid var(--line);background:#19191d;border-radius:16px;overflow:hidden}.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}.pad{padding:18px 20px}.border{border-bottom:1px solid var(--line)}#lines{height:clamp(210px,34vh,480px);overflow:auto;padding:4px 12px}.line{display:flex;align-items:baseline;gap:14px;padding:9px;border-bottom:1px solid #2c2c31}.line div{flex:1}.word{background:none;font-weight:500;font-size:17px;border:1px solid transparent;padding:4px 5px;border-radius:6px}.word:hover{background:#34343c}.word.selected{outline:1px solid #c3f584}.word.active{background:var(--lime);color:#141b0b}.flag{ text-decoration:underline dotted #efbe73;text-underline-offset:5px}.tag{color:#efbe73;font-size:12px}.tools{display:flex;gap:7px;flex-wrap:wrap;align-items:end}.tools label{display:grid;gap:5px}.tools input{width:100%;color:white;font-size:15px}.tools button{padding:10px}.stage{background:radial-gradient(ellipse,#393440,#1d1c22);display:grid;place-items:center;padding:16px}#phone{height:clamp(256px,35vh,480px);aspect-ratio:9/16;position:relative;box-shadow:0 6px 22px #0005}canvas{width:100%;height:100%;display:block;border-radius:5px}#guide{position:absolute;inset:6% 10%;border:1px dashed #ffffff36;pointer-events:none}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fields label{display:grid;gap:5px}.fields select,.fields input{color:#eee;width:100%}input[type=range]{accent-color:var(--lime);padding:0}.player{margin:18px 0 35px}#play{border-radius:50%;width:44px;height:44px;padding:0;font-size:17px}#wave{height:46px;cursor:pointer;margin-top:10px}#pick,#busy{text-align:center;padding:70px 18px;margin:12vh auto;max-width:710px;border:1px dashed #64646d}#pick p,#busy p{margin:16px auto 30px;color:#bbbbc5}progress{accent-color:var(--lime);width:75%}#notice{color:#ffc985;padding:10px 0}#projects{max-width:25vw}#stamp{font:13px ui-monospace,monospace}.wrap{flex-wrap:wrap} [hidden]{display:none!important}
-@media(max-width:850px){.grid{grid-template-columns:1fr}.local{display:none}.player{position:sticky;bottom:0;z-index:1}.player #wave{height:32px}.pad{padding:12px}header,nav{flex-wrap:wrap;gap:8px}#phone{height:300px}.word{font-size:15px}button,select,a{padding:8px}#projects{max-width:32vw}}
-</style>
-<header><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M3 13v6m6-12v18m6-22v26m6-19v12m6-9v6"/></svg><strong>autolyrics</strong><span class="soft local"> / &nbsp; Local studio</span><span class="grow"></span><button hidden id="delete">Delete song</button><button id="new">＋ Import audio</button><input type="file" hidden id="file" accept="audio/*,.m4a,.wav,.mp3,.flac,.aiff"></header>
-<main>
-<div id="notice" role="alert" hidden></div>
-<section id="pick"><h1>Drop a song here</h1><p>Isolate vocals, time each word and export editable Final Cut titles.<br>Temporary processing only. Deleting, replacing or refreshing clears your edits.</p><button class="accent" id="choose">Choose audio file</button></section>
-<section id="busy" hidden><h1 id="task"></h1><p id="job"></p><progress id="bar" max="100"></progress></section>
-<div id="editor" hidden>
-<nav><div class="grow"><small id="summary"></small><h1 id="title"></h1></div><span class="soft" id="saved">This tab only</span><button class="accent" id="export">Export FCPXML ↓</button></nav>
-<div class="grid">
-<section><div class="row pad border wrap"><h2 class="grow">Lyrics</h2><span class="tag" id="review"></span><button id="undo">Undo</button></div>
-<div id="lines"></div>
-<div class="pad" style="border-top:1px solid var(--line)">
-<div class="tools"><label class="grow">Selected word<input id="word"></label><label style="width:91px">Start (s)<input type="number" id="start" min="0" step=".01"></label><button id="back">−1f</button><button id="forth">+1f</button><button id="here">Set at playhead</button></div>
-<div class="tools" style="margin-top:12px"><button id="insert">＋ Word</button><button id="remove">Delete</button><button id="split">Split line</button><button id="replay">↺ Audition</button></div></div></section>
-<section><div class="row pad border"><h2 class="grow">Preview</h2><small>1080 × 1920</small></div><div class="stage"><div id="phone"><canvas width="1080" height="1920" id="preview"></canvas><div id="guide"></div></div></div>
-<div class="fields pad">
-<label>Reveal<select id="style"><option>Word by word</option><option>Full line</option><option>Single word</option></select></label>
-<label>Frame rate<select id="rate"><option value="24000/1001">23.976 fps</option><option value="24">24 fps</option><option selected value="25">25 fps</option><option value="30000/1001">29.97 fps</option><option value="30">30 fps</option><option value="60000/1001">59.94 fps</option><option value="60">60 fps</option></select></label>
-<label><span>Side margin · <b id="pct"></b></span><input id="margin" type="range" min="4" max="22" value="11"></label>
-<label><span>Type size · <b id="pt"></b></span><input id="size" type="range" min="36" max="108" value="64"></label>
-</div></section></div>
-<section class="pad player"><div class="row wrap"><button class="accent" id="play" aria-label="Play or pause">▶</button><span id="stamp"></span><span class="grow"></span><select id="track" aria-label="Listen to"><option value="mix">Original mix</option><option value="vocals">Vocals only</option></select><select id="speed" aria-label="Speed"><option>0.5×</option><option>0.75×</option><option selected>1×</option></select><a id="stem" download>Vocals ↓</a><label><input type="checkbox" id="mix"> Include mix in XML</label></div><canvas width="1600" height="100" id="wave"></canvas></section>
-</div></main>
-<script>const $=id=>document.getElementById(id), ctx=$('preview').getContext('2d'), wave=$('wave').getContext('2d')
-const players={mix:new Audio(),vocals:new Audio()}
-let player=players.mix, name='', words=[], duration=0, cues=[], selected=0, active=-1, undo=[], peaks=[], token=0
-const fps=()=>{const [a,b=1]=$('rate').value.split('/');return a/b}
-const clock=t=>Math.floor(Math.round(t*100)/6000)+':'+((Math.round(t*100)%6000)/100).toFixed(2).padStart(5,'0')
-function notice(s=''){$('notice').hidden=!s;$('notice').textContent=s}
-function view(v){for(const key of ['editor','busy','pick'])$(key).hidden=key!==v}
-let request=null,cleanup=Promise.resolve(),media=[],frames=0
-function reset(){
- ++token
- const old=request
- request=null
- if(old){
-  old.controller.abort()
-  cleanup=fetch('/cancel',{method:'POST',headers:old.headers,keepalive:true})
-   .then(r=>{if(!r.ok)throw Error('Cleanup could not be confirmed.')})
-   .catch(()=>notice('Server unavailable. Could not confirm cleanup.'))
- }
- for(const p of Object.values(players)){p.pause();p.removeAttribute('src');p.load()}
- for(const url of media)URL.revokeObjectURL(url)
- media=[];words=[];undo=[];peaks=[];cues=[];selected=0;active=-1;duration=frames=0;name=''
- $('lines').replaceChildren()
- for(const k of ['title','job','summary','stamp','review','task'])$(k).textContent=''
- for(const k of ['start','word','file'])$(k).value=''
- $('stem').removeAttribute('href');$('stem').removeAttribute('download')
- ctx.clearRect(0,0,1080,1920);wave.clearRect(0,0,1600,100)
- $('delete').hidden=true;$('new').textContent='＋ Import audio'
- view('pick');notice()
-}
-$('delete').onclick=reset
-window.addEventListener('pagehide',reset)
-async function receive(response,current){
- const reader=response.body.getReader(),decoder=new TextDecoder()
- let pending='',result=null,received=0
- const chunks=[]
- while(true){
-  const {value,done}=await reader.read()
-  if(done)break
-  if(current!==token){await reader.cancel();return}
-  let buf=value
-  while(!result&&buf.length){
-   const idx=buf.indexOf(10)
-   if(idx<0){pending+=decoder.decode(buf,{stream:true});break}
-   const data=JSON.parse(pending+decoder.decode(buf.subarray(0,idx)))
-   pending='';buf=buf.subarray(idx+1)
-   if(data.error)throw Error(data.error)
-   if(data.words)result=data
-   else{$('task').textContent=data.label;$('bar').value=data.progress}
-  }
-  if(result&&buf.length){received+=buf.length;chunks.push(buf)}
- }
- if(!result||result.size!==received)throw Error('Processing interrupted. Please try again.')
- return {...result,stem:new Blob(chunks,{type:'audio/wav'})}
-}
-async function upload(file){
- if(!file)return
- reset()
- const current=token
- name=file.name.replace(/\.[^.]+$/,'')
- $('new').textContent='Replace song';$('delete').hidden=false
- view('busy');$('task').textContent='Importing audio';$('job').textContent=file.name;$('bar').value=0
- await cleanup
- if(current!==token)return
- const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
- const headers={'X-Lyric':'1','X-Session':key},controller=new AbortController()
- request={controller,headers}
- try{
-  const response=await fetch('/transcribe',{method:'POST',headers,body:file,signal:controller.signal})
-  if(!response.ok)throw Error(await response.text()||'Upload failed.')
-  const r=await receive(response,current)
-  if(current!==token)return
-  request=null
-  words=r.words;frames=r.frames;duration=frames/44100
-  media=[URL.createObjectURL(file),URL.createObjectURL(r.stem)]
-  players.mix.src=media[0];players.vocals.src=media[1]
-  $('stem').href=media[1];$('stem').download=name+' - vocals.wav'
-  $('title').textContent=name
-  view('editor');render();select(0,false);loadWave(current,r.stem)
- }catch(e){if(current===token){reset();notice(e.message)}}
-}
-$('choose').onclick=$('new').onclick=()=>$('file').click()
-$('file').onchange=e=>{upload(e.target.files[0]);e.target.value=''}
-window.ondragover=e=>e.preventDefault()
-window.ondrop=e=>{e.preventDefault();upload(e.dataTransfer.files[0])}
-async function loadWave(current,blob){
- const buf=await blob.arrayBuffer()
- if(current!==token)return
- // Decode a single 24-bit channel directly from the PCM data chunk.
- const dv=new DataView(buf);let off=12
- while(off+8<buf.byteLength&&dv.getUint32(off)!==0x64617461){const len=dv.getUint32(off+4,true);off+=8+len+(len%2)}
- off+=8
- const count=Math.floor((buf.byteLength-off)/6)
- peaks=Array.from({length:500},(_,i)=>{
-  let v=0
-  for(let j=Math.floor(count*i/500);j<Math.floor(count*(i+1)/500);j+=7)v=Math.max(v,Math.abs(dv.getInt16(off+j*6+1,true)))
-  return Math.sqrt(v/32768)
- })
- draw()
-}
-function group(){
- const lines=[],size=+$('size').value,limit=1080*(1-2*$('margin').value/100)*.96
- ctx.font='bold '+size+'px "Helvetica Neue",Arial'
- let line=[],rows=['']
- function flush(){if(line.length)lines.push({ids:line,text:rows.join('\n')});line=[];rows=['']}
- words.forEach((w,i)=>{
-  if(i&&(w.split||$('style').selectedIndex===2||(!w.join&&(w.start-words[i-1].end>.56||w.start-words[i-1].start>1.55||line.length>=6))))flush()
-  let k=rows.length-1,s=[rows[k],w.text].filter(Boolean).join(' ')
-  if(ctx.measureText(s).width>limit&&line.length){
-   if(rows.length===2){flush();rows[0]=w.text}else rows.push(w.text)
-  }else rows[k]=s
-  line.push(i)
- })
- flush()
- return lines
-}
-function render(){
- $('pct').textContent=$('margin').value+'%';$('pt').textContent=$('size').value+' pt'
- $('guide').style.inset='6% '+$('margin').value+'%'
- const list=$('lines'),scroll=list.scrollTop;list.replaceChildren();cues=[]
- const groups=group()
- for(const {ids,text} of groups){
-  const div=document.createElement('div'),time=document.createElement('small'),box=document.createElement('div')
-  div.className='line';time.textContent=clock(words[ids[0]].start);div.append(time,box);list.append(div)
-  let n=-1
-  const last=ids.at(-1),w=words[last]
-  const end=Math.min(duration,words[last+1]?.start??duration,Math.max(w.start+.42,Math.min(w.end+.4,w.start+2.5)))
-  ids.forEach(i=>{
-   const word=words[i],b=document.createElement('button')
-   b.className='word'+(word.review?' flag':'');b.id='w'+i;b.textContent=word.text;b.onclick=()=>select(i,true);box.append(b)
-   n+=word.text.length+1
-   if($('style').selectedIndex===1){
-    if(i===ids[0])cues.push({start:word.start,end,show:text,hide:''})
-   }else cues.push({start:word.start,end:i===last?end:words[i+1].start,show:text.slice(0,n),hide:text.slice(n)})
-  })
- }
- list.scrollTop=scroll;$('summary').textContent=words.length+' words  /  '+groups.length+' lines  /  '+clock(duration)
- $('review').textContent=words.filter(w=>w.review).length+' to review'
- $('undo').disabled=!undo.length;active=-1;select(selected,false);draw()
-}
-function select(i,seek){
- $('w'+selected)?.classList.remove('selected');selected=i
- const w=words[i];$('word').value=w.text;$('start').value=w.start.toFixed(3)
- $('w'+i).classList.add('selected');$('split').textContent=w.split||$('w'+i).previousElementSibling===null?'Join line':'Split line';$('split').disabled=!i
- if(seek){player.pause();player.currentTime=w.start;draw()}
-}
-function edit(fn){
- const before=structuredClone(words),old=selected
- notice();fn()
- if(words.some((w,i)=>!w.text||!Number.isFinite(w.start)||w.start<0||w.start>=duration||i&&w.start-words[i-1].start<1/fps()-.00001)){
-  words=before;selected=old;notice('Keep each word at least one frame apart and inside the track.');select(old,false);return
- }
- undo.push([before,old]);if(undo.length>60)undo.shift();render();select(selected,true)
-}
-function adjust(t){edit(()=>{let w=words[selected];w.start=+t.toFixed(4);w.review=false})}
-$('back').onclick=()=>adjust(words[selected].start-1/fps())
-$('forth').onclick=()=>adjust(words[selected].start+1/fps())
-$('here').onclick=()=>adjust(player.currentTime)
-$('start').onchange=e=>adjust(+e.target.value)
-$('word').onchange=e=>edit(()=>{words[selected].text=e.target.value.trim();words[selected].review=false})
-$('insert').onclick=()=>{edit(()=>{const w=words[selected],start=(w.start+Math.min(words[selected+1]?.start??duration,w.start+1))/2;words.splice(++selected,0,{start,end:start+.24,text:'word'})});$('word').select()}
-$('remove').onclick=()=>{if(words.length>1)edit(()=>{words.splice(selected,1);selected=Math.min(selected,words.length-1)})}
-$('split').onclick=()=>edit(()=>{const w=words[selected];w.split=$('split').textContent==='Split line';w.join=!w.split})
-$('undo').onclick=()=>{if(undo.length){[words,selected]=undo.pop();render()}}
-const keys=['margin','size','style','rate']
-for(const key of keys)$(key).oninput=()=>{
- render()
-}
-function draw(){
- if(!words.length||$('editor').hidden)return
- const t=player.currentTime+.000001, cue=cues.find(c=>t>=c.start&&t<c.end)
- const ix=cue?words.findLastIndex(w=>w.start<=t):-1
- if(active!==ix){
-  $('w'+active)?.classList.remove('active');active=ix
-  const el=$('w'+active);el?.classList.add('active')
-  if(el&&!player.paused){
-   const p=$('lines'),r=el.getBoundingClientRect(),box=p.getBoundingClientRect()
-   if(r.bottom>box.bottom||r.top<box.top)p.scrollTop+=r.top-box.top-p.clientHeight/2
-  }
- }
- ctx.fillStyle='#050506';ctx.fillRect(0,0,1080,1920)
- if(cue){
-  const lines=(cue.show+cue.hide).split('\n'),size=+$('size').value
-  ctx.textBaseline='middle';ctx.fillStyle='white'
-  let left=cue.show.length
-  lines.forEach((s,i)=>{ctx.fillText(s.slice(0,Math.max(0,left)),(1080-ctx.measureText(s).width)/2,960+(i-(lines.length-1)/2)*size*1.2);left-=s.length+1})
- }
- $('stamp').textContent=clock(t)+' / '+clock(duration)
- $('play').textContent=player.paused?'▶':'Ⅱ'
- wave.clearRect(0,0,1600,100)
- peaks.forEach((v,i)=>{wave.fillStyle=i/500<t/duration?'#c3f584':'#85808f';wave.fillRect(i*3.2,49-v*48,2.4,2+v*96)})
- wave.fillStyle='#fff';wave.fillRect(1600*t/duration,0,3,100)
-}
-for(const p of Object.values(players)){p.onseeked=p.onpause=p.onplay=draw;p.ontimeupdate=draw}
-setInterval(()=>{if(!player.paused)draw()},32)
-$('play').onclick=()=>player.paused?player.play():player.pause()
-$('replay').onclick=()=>{player.currentTime=Math.max(0,words[selected].start-.35);player.play()}
-$('wave').onclick=e=>{player.currentTime=duration*e.offsetX/$('wave').clientWidth;draw()}
-$('speed').onchange=()=>player.playbackRate=parseFloat($('speed').value)
-$('track').onchange=()=>{let t=player.currentTime,playing=!player.paused;player.pause();player=players[$('track').value];player.currentTime=t;$('speed').onchange();if(playing)player.play()}
-window.onkeydown=e=>{if(e.code==='Space'&&!$('editor').hidden&&!['INPUT','SELECT'].includes(e.target.tagName)){e.preventDefault();$('play').click()}}
-$('review').style.cursor='pointer'
-$('review').title='Jump to the next uncertain word'
-$('review').onclick=()=>{
- let i=words.findIndex((w,i)=>w.review&&i>selected)
- if(i<0)i=words.findIndex(w=>w.review)
- if(i>=0){select(i,true);$('w'+i).scrollIntoView({block:'nearest'})}
-}
-function makeXML(){
- const [num,den=1]=$('rate').value.split('/').map(Number),rate=num/den
- const time=n=>n*den+'/'+num+'s',total=Math.round(duration*rate)
- const doc=document.implementation.createDocument(null,'fcpxml'),root=doc.documentElement
- root.setAttribute('version','1.9')
- function add(parent,type,attrs={}){
-  const el=doc.createElement(type)
-  for(const [key,val] of Object.entries(attrs))el.setAttribute(key,val)
-  parent.append(el);return el
- }
- const res=add(root,'resources')
- add(res,'format',{id:'r1',frameDuration:time(1),width:1080,height:1920,colorSpace:'1-1-1 (Rec. 709)'})
- add(res,'effect',{id:'r2',name:'Basic Title',uid:'.../Titles.localized/Bumper:Opener.localized/Basic Title.localized/Basic Title.moti'})
- const projectName={name:name+' • Lyrics'}
- const project=add(add(add(root,'library'),'event',projectName),'project',projectName)
- const seq=add(project,'sequence',{format:'r1',duration:time(total),tcStart:'0s',tcFormat:'NDF',audioLayout:'stereo',audioRate:'48k'})
- const gap=add(add(seq,'spine'),'gap',{name:'Gap',start:'0s',offset:'0s',duration:time(total)})
- if($('mix').checked){
-  const path=prompt('Full path to the original song on your editing Mac, e.g. /Users/you/Music/song.mp3')
-  if(!path)return
-  if(!path.startsWith('/'))throw Error('Use an absolute Mac file path.')
-  const asset=add(res,'asset',{id:'r3',name,start:'0s',duration:frames+'/44100s',hasAudio:1,audioSources:1,audioChannels:2})
-  add(asset,'media-rep',{kind:'original-media',src:'file://'+path.split('/').map(encodeURIComponent).join('/')})
-  add(gap,'asset-clip',{ref:'r3',name,lane:-1,offset:'0s',start:'0s',duration:time(Math.floor(duration*rate)),audioRole:'music'})
- }
- let prev=0
- cues.forEach((c,i)=>{
-  const start=Math.round(c.start*rate),end=Math.min(total,Math.round(c.end*rate))
-  if(start<prev||end<=start)throw Error('Check the timing near '+clock(c.start)+'. Each word needs at least one frame.')
-  prev=end
-  const t=add(gap,'title',{ref:'r2',lane:1,offset:time(start),start:'0s',duration:time(end-start),name:c.show.split(/\s+/).at(-1)+' • Reveal'})
-  const base='9999/999166631/999166633/2/'
-  add(t,'param',{name:'Flatten',key:base+'351',value:'1'})
-  add(t,'param',{name:'Alignment',key:base+'354/999169573/401',value:'1 (Center)'})
-  const text=add(t,'text')
-  for(const [j,str] of [c.show,c.hide].entries()){
-   if(!str)continue
-   const ref='ts'+i+'_'+j
-   add(text,'text-style',{ref}).textContent=str
-   add(add(t,'text-style-def',{id:ref}),'text-style',{font:'Helvetica Neue',fontFace:'Bold',fontSize:$('size').value,fontColor:'1 1 1 '+(1-j),alignment:'center',shadowColor:'0 0 0 '+(j?0:.65),shadowOffset:'5 315',shadowBlurRadius:6})
-  }
-  add(t,'adjust-transform',{position:'0 0'})
- })
- return new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE fcpxml>\n',new XMLSerializer().serializeToString(doc)],{type:'application/xml'})
-}
-$('export').onclick=()=>{
- notice()
- let blob
- try{blob=makeXML()}catch(e){notice(e.message);return}
- if(!blob)return
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+' - Lyrics.fcpxml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
-}
-</script></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>autolyrics</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <svg
+        width="30"
+        height="32"
+        viewBox="0 0 30 32"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="3.5"
+        stroke-linecap="round"
+      >
+        <path d="M3 13v6m6-12v18m6-22v26m6-19v12m6-9v6" />
+      </svg>
+      <strong>autolyrics</strong>
+      <span class="grow"></span>
+      <button hidden id="delete">Delete song</button>
+      <button id="new">＋ Import audio</button>
+      <input type="file" hidden id="file" accept="audio/*,.m4a,.wav,.mp3,.flac,.aiff" />
+    </header>
+    <main>
+      <div id="notice" role="alert" hidden></div>
+      <section id="pick">
+        <h1>Drop a song here</h1>
+        <p>
+          Isolate vocals, time each word and export editable Final Cut titles.
+          <br />
+          Temporary processing only. Deleting, replacing or refreshing clears your edits.
+        </p>
+        <button class="accent" id="choose">Choose audio file</button>
+      </section>
+      <section id="busy" hidden>
+        <h1 id="task"></h1>
+        <p id="job"></p>
+        <progress id="bar" max="100"></progress>
+      </section>
+      <div id="editor" hidden>
+        <nav>
+          <div class="grow">
+            <small id="summary"></small>
+            <h1 id="title"></h1>
+          </div>
+          <span class="soft" id="saved">This tab only</span>
+          <button class="accent" id="export">Export FCPXML ↓</button>
+        </nav>
+        <div class="grid">
+          <section>
+            <div class="row pad border wrap">
+              <h2 class="grow">Lyrics</h2>
+              <button id="undo">Undo</button>
+            </div>
+            <div id="lines"></div>
+            <div class="pad controls">
+              <div class="tools">
+                <label class="grow">
+                  Selected word
+                  <input id="word" />
+                </label>
+                <label class="start-time">
+                  Start (s)
+                  <input type="number" id="start" min="0" step=".01" />
+                </label>
+                <button id="back">−1f</button>
+                <button id="forth">+1f</button>
+                <button id="here">Set at playhead</button>
+              </div>
+              <div class="tools">
+                <button id="insert">＋ Word</button>
+                <button id="remove">Delete</button>
+                <button id="split">Split line</button>
+                <button id="replay">↺ Audition</button>
+              </div>
+            </div>
+          </section>
+          <section>
+            <div class="row pad border">
+              <h2 class="grow">Preview</h2>
+              <small>1080 × 1920</small>
+            </div>
+            <div class="stage">
+              <div id="phone">
+                <canvas width="1080" height="1920" id="preview"></canvas>
+                <div id="guide"></div>
+              </div>
+            </div>
+            <div class="fields pad">
+              <label>
+                Reveal
+                <select id="style">
+                  <option value="progressive">Word by word</option>
+                  <option value="line">Full line</option>
+                  <option value="single">Single word</option>
+                </select>
+              </label>
+              <label>
+                Frame rate
+                <select id="rate">
+                  <option value="24000/1001">23.976 fps</option>
+                  <option value="24">24 fps</option>
+                  <option selected value="25">25 fps</option>
+                  <option value="30000/1001">29.97 fps</option>
+                  <option value="30">30 fps</option>
+                  <option value="60000/1001">59.94 fps</option>
+                  <option value="60">60 fps</option>
+                </select>
+              </label>
+              <label>
+                <span>
+                  Side margin ·
+                  <b id="pct"></b>
+                </span>
+                <input id="margin" type="range" min="4" max="22" value="11" />
+              </label>
+              <label>
+                <span>
+                  Type size ·
+                  <b id="pt"></b>
+                </span>
+                <input id="size" type="range" min="36" max="108" value="64" />
+              </label>
+            </div>
+          </section>
+        </div>
+        <section class="pad player">
+          <div class="row wrap">
+            <button class="accent" id="play" aria-label="Play or pause">▶</button>
+            <span id="stamp"></span>
+            <span class="grow"></span>
+            <select id="track" aria-label="Listen to">
+              <option value="mix">Original mix</option>
+              <option value="vocals">Vocals only</option>
+            </select>
+            <select id="speed" aria-label="Speed">
+              <option>0.5×</option>
+              <option>0.75×</option>
+              <option selected>1×</option>
+            </select>
+            <a id="stem" download>Vocals ↓</a>
+            <label>
+              <input type="checkbox" id="mix" />
+              Include mix in XML
+            </label>
+          </div>
+          <canvas width="1600" height="100" id="wave"></canvas>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

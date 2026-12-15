@@ -14,6 +14,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import IO
+from urllib.parse import urlsplit
 
 from beartype import beartype
 
@@ -28,7 +29,12 @@ SESSION_KEY = re.compile(r"[0-9a-f]{32}")
 CANCEL_PATH = "/cancel"
 TRANSCRIBE_PATH = "/transcribe"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-EDITOR = PROJECT_ROOT / "src" / "web" / "index.html"
+WEB_DIR = PROJECT_ROOT / "src" / "web"
+STATIC_FILES = {
+    "/": (WEB_DIR / "index.html", "text/html"),
+    "/styles.css": (WEB_DIR / "styles.css", "text/css"),
+    **{f"/{module.name}": (module, "text/javascript") for module in WEB_DIR.glob("*.js")},
+}
 lock = threading.Lock()
 
 
@@ -73,9 +79,11 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(data)
 
     def do_GET(self) -> None:
-        if self.path != "/":
+        asset = STATIC_FILES.get(urlsplit(self.path).path)
+        if asset is None:
             return self.send(HTTPStatus.NOT_FOUND)
-        self.send(HTTPStatus.OK, EDITOR.read_bytes(), "text/html; charset=utf-8")
+        path, mime = asset
+        self.send(HTTPStatus.OK, path.read_bytes(), f"{mime}; charset=utf-8")
 
     def do_POST(self) -> None:
         origin = self.headers.get("Origin")
