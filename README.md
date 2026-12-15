@@ -4,13 +4,11 @@ Transcribe English songs locally, edit word timings, and export synced titles fo
 
 ## Run locally
 
-Install Python 3.12 and FFmpeg, then run these commands from the repository root.
+Install uv and FFmpeg once with Homebrew, then start the app from the repository root.
 
 ```sh
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m src.server.main --open
+brew install uv ffmpeg
+uv run -m src.server.main --open
 ```
 
 The app opens at [127.0.0.1:8765](http://127.0.0.1:8765). Keep the server private. It processes one song at a time, up to 512 MB.
@@ -25,11 +23,10 @@ The app opens at [127.0.0.1:8765](http://127.0.0.1:8765). Keep the server privat
 
 `src/server/main.py` starts the app. HTTP handling and the worker live in `src/server/`, transcription, alignment, and export in `src/logic/`, and the browser editor in `src/web/`. Both Python packages use `src/artifacts.py` for temporary filenames.
 
-With the virtual environment active, check linting and formatting with Ruff and types with Pyright.
+Restart the server after changing Python files or adding JavaScript modules. Refresh the browser to pick up edits to existing frontend files.
 
 ```sh
-python -m pip install ruff pyright
-ruff check .
-ruff format --check .
-pyright
+uv run ruff check .
+uv run ruff format --check .
+uv run pyright
 ```

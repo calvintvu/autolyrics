@@ -1,3 +1,19 @@
+[project]
+name = "autolyrics"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "beartype==0.23.1",
+    "numpy",
+    "openai-whisper==20250625",
+    "soundfile",
+    "torch==2.11.0",
+    "torchaudio==2.11.0",
+]
+
+[dependency-groups]
+dev = ["pyright", "ruff"]
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100
