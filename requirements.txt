@@ -1,0 +1,5 @@
+torch==2.8.0
+torchaudio==2.8.0
+numpy
+soundfile
+openai-whisper==20250625
