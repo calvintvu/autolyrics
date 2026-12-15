@@ -9,7 +9,8 @@ body {
     14px/1.4 -apple-system,
     BlinkMacSystemFont,
     sans-serif;
-  --lime: #c3f584;
+  --primary: #78e5d4;
+  --on-primary: #082b29;
   --line: #333338;
   --muted: #aaaab5;
 }
@@ -35,7 +36,7 @@ strong {
   letter-spacing: -0.9px;
 }
 svg {
-  color: var(--lime);
+  color: var(--primary);
 }
 .grow {
   flex: 1;
@@ -61,11 +62,11 @@ select {
 }
 button:hover,
 a:hover {
-  border-color: var(--lime);
+  border-color: var(--primary);
 }
 .accent {
-  background: var(--lime);
-  color: #172207;
+  background: var(--primary);
+  color: var(--on-primary);
   font-weight: 650;
   border-color: transparent;
 }
@@ -136,11 +137,11 @@ section {
   background: #34343c;
 }
 .word.selected {
-  outline: 1px solid #c3f584;
+  outline: 1px solid var(--primary);
 }
 .word.active {
-  background: var(--lime);
-  color: #141b0b;
+  background: var(--primary);
+  color: var(--on-primary);
 }
 .tools {
   display: flex;
@@ -199,7 +200,7 @@ canvas {
   width: 100%;
 }
 input[type="range"] {
-  accent-color: var(--lime);
+  accent-color: var(--primary);
   padding: 0;
 }
 .player {
@@ -231,7 +232,7 @@ input[type="range"] {
   color: #bbbbc5;
 }
 progress {
-  accent-color: var(--lime);
+  accent-color: var(--primary);
   width: 75%;
 }
 #notice {

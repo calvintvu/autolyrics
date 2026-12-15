@@ -26,12 +26,12 @@ function reset() {
   clearEditor();
   for (const k of ["title", "job", "summary", "stamp", "task"]) $(k).textContent = "";
   for (const k of ["start", "word", "file"]) $(k).value = "";
-  $("delete").hidden = true;
+  $("clear").hidden = true;
   $("new").textContent = "＋ Import audio";
   view("pick");
   notice();
 }
-$("delete").onclick = reset;
+$("clear").onclick = reset;
 window.addEventListener("pagehide", reset);
 
 async function upload(file) {
@@ -40,7 +40,7 @@ async function upload(file) {
   const current = token;
   const name = file.name.replace(/\.[^.]+$/, "");
   $("new").textContent = "Replace song";
-  $("delete").hidden = false;
+  $("clear").hidden = false;
   view("busy");
   $("task").textContent = "Importing audio";
   $("job").textContent = file.name;

@@ -1,5 +1,6 @@
 import { $ } from "./ui.js";
 const wave = $("wave").getContext("2d");
+const primary = getComputedStyle(document.body).getPropertyValue("--primary").trim();
 const PEAK_COUNT = 500;
 const BYTES_PER_FRAME = 6;
 const DATA_CHUNK = 0x64617461;
@@ -29,7 +30,7 @@ export function readPeaks(buf) {
 export function drawWave(peaks, progress) {
   wave.clearRect(0, 0, 1600, 100);
   peaks.forEach((v, i) => {
-    wave.fillStyle = i / PEAK_COUNT < progress ? "#c3f584" : "#85808f";
+    wave.fillStyle = i / PEAK_COUNT < progress ? primary : "#85808f";
     wave.fillRect(i * 3.2, 49 - v * 48, 2.4, 2 + v * 96);
   });
   wave.fillStyle = "#fff";
